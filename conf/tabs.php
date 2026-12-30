@@ -142,14 +142,36 @@ if (empty($conf["useacl"]) || //are there any users?
     }
 
 
-    //html2pdf plugin: export tab (thanks to Luigi Micco <l.micco@tiscali.it>)
+    //PDF export tab
+    //dw2pdf plugin (see <https://www.dokuwiki.org/plugin:dw2pdf>; based on PR #22 by micgro42). dw2pdf adds
+    //its own button via DokuWiki's page menu, which monobook does not render, so mirror its conditions here:
+    //page view of an existing page, plugin option "showexportbutton", action not disabled. Exports the
+    //revision being viewed (rev/at), like dw2pdf's own button.
+    if (!plugin_isdisabled("dw2pdf") &&
+        ($_monobook_dw2pdf = plugin_load("action", "dw2pdf")) &&
+        $_monobook_dw2pdf->getConf("showexportbutton") &&
+        actionOK("export_pdf") &&
+        $ACT === "show" && //$ACT comes from DokuWiki core
+        !empty($INFO["exists"])){ //$INFO comes from DokuWiki core
+        $_monobook_pdfparams = array("do" => "export_pdf");
+        if (!empty($DATE_AT)){ //$DATE_AT comes from DokuWiki core
+            $_monobook_pdfparams["at"] = (int)$DATE_AT;
+        }elseif (!empty($REV)){ //$REV comes from DokuWiki core
+            $_monobook_pdfparams["rev"] = (int)$REV;
+        }
+        $_monobook_tabs["tab-export-pdf"]["text"]     = $lang["monobook_tab_exportpdf"];
+        $_monobook_tabs["tab-export-pdf"]["href"]     = wl(cleanID(getId()), $_monobook_pdfparams, false, "&");
+        $_monobook_tabs["tab-export-pdf"]["nofollow"] = true;
+        unset($_monobook_pdfparams);
+    //html2pdf plugin (unmaintained since 2009; thanks to Luigi Micco <l.micco@tiscali.it>)
     //see <https://www.dokuwiki.org/plugin:html2pdf> for info
-    if (file_exists(DOKU_PLUGIN."html2pdf/action.php") &&
-        !plugin_isdisabled("html2pdf")){
+    }elseif (file_exists(DOKU_PLUGIN."html2pdf/action.php") &&
+             !plugin_isdisabled("html2pdf")){
         $_monobook_tabs["tab-export-pdf"]["text"]     = $lang["monobook_tab_exportpdf"];
         $_monobook_tabs["tab-export-pdf"]["href"]     = wl(cleanID(getId()), array("do" => "export_pdf"), false, "&");
         $_monobook_tabs["tab-export-pdf"]["nofollow"] = true;
     }
+    unset($_monobook_dw2pdf);
 
     //(un)subscribe namespace tab
     if (!empty($conf["useacl"]) &&
